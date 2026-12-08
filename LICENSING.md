@@ -1,7 +1,7 @@
 # WSILabs licensing
 
-WSILabs software is copyright **Toby Cornish Consulting LLC**, which grants every license
-described here. WSILabs is the project's name.
+WSILabs software is copyright **Toby C. Cornish**, who grants every license described
+here. WSILabs is the project's name.
 
 This page summarizes the licenses. Where it and a license text differ, the license text
 governs.
@@ -99,4 +99,4 @@ sending a pull request. Bug reports and feature requests are welcome.
 ## Contact
 
 For a commercial license, or to ask whether your use is commercial, contact
-Toby Cornish Consulting LLC through [github.com/cornish](https://github.com/cornish).
+Toby C. Cornish through [github.com/cornish](https://github.com/cornish).
