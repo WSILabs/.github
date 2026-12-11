@@ -68,6 +68,6 @@ jobs:
           sed -E 's#^\./##; s#^([^:]+):([0-9]+): (.*)$#::error file=\1,line=\2,title=British spelling::\3#' codespell.out
           if [ "$status" -ne 0 ]; then
             echo "British spellings found. Fix them with:"
-            echo "  pipx run codespell==${{ inputs.codespell-version }} ${args[*]@Q} -w"
+            echo "  pipx run --spec codespell==${{ inputs.codespell-version }} codespell ${args[*]@Q} -w"
           fi
           exit "$status"
