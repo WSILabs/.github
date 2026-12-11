@@ -1,0 +1,73 @@
+# Fails when a repo uses a British spelling (colour, behaviour, normalise, ...).
+#
+# Uses codespell's en-GB_to_en-US dictionary only, so it doesn't flag typos or
+# domain words. Words are split at underscores and camelCase, so identifiers
+# such as normalise_colour and normaliseColour are checked too.
+#
+# Call it from a repo's workflow:
+#
+#   jobs:
+#     spelling:
+#       uses: WSILabs/.github/.github/workflows/us-spelling.yml@main
+#
+# Exceptions, narrowest first:
+#   - a line that must keep the spelling (a vendor's tag name, input the code
+#     has to accept): add a comment containing `codespell:ignore` on that line;
+#   - a word the repo always has to accept: `ignore-words-list` in the repo's
+#     .codespellrc, with a comment saying why;
+#   - files to leave out: `skip` in .codespellrc (default below).
+# Inline code spans (`...`) are not checked: they name code, which is checked
+# where it is defined.
+#
+# Locally: see the `codespell` line in the run step; `-w` fixes in place.
+
+name: us-spelling
+
+on:
+  workflow_call:
+    inputs:
+      codespell-version:
+        description: codespell release to install
+        type: string
+        default: "2.4.3"
+
+permissions:
+  contents: read
+
+jobs:
+  us-spelling:
+    name: US spelling
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install "codespell==${{ inputs.codespell-version }}"
+      - name: codespell en-GB to en-US
+        shell: bash
+        env:
+          # Split snake_case and camelCase into words.
+          WORD_REGEX: "[A-Z]?[a-z]+(?:['’][a-z]+)?|[A-Z]+(?![a-z])"
+          # Inline code spans, and names fixed by vendors that WSILabs code must
+          # use as they are. Add a name here only when several repos need it.
+          IGNORE_REGEX: "`[^`\\n]*`|[XY]OffsetFromSlideCentre"
+          DEFAULT_SKIP: "./node_modules,./vendor,./third_party,./sample_files,go.sum,package-lock.json,*.lock,*.svg,*.min.js,*.pdf"
+        run: |
+          args=(--builtin en-GB_to_en-US --regex "$WORD_REGEX" --ignore-regex "$IGNORE_REGEX")
+          if [ ! -f .codespellrc ] && ! grep -qs '^\[tool\.codespell\]' pyproject.toml && ! grep -qs '^\[codespell\]' setup.cfg; then
+            args+=(--skip "$DEFAULT_SKIP")
+          fi
+          set +e
+          codespell "${args[@]}" > codespell.out
+          status=$?
+          set -e
+          cat codespell.out
+          # One annotation per hit, shown on the pull request's diff.
+          sed -E 's#^\./##; s#^([^:]+):([0-9]+): (.*)$#::error file=\1,line=\2,title=British spelling::\3#' codespell.out
+          if [ "$status" -ne 0 ]; then
+            echo "British spellings found. Fix them with:"
+            echo "  pipx run codespell==${{ inputs.codespell-version }} ${args[*]@Q} -w"
+          fi
+          exit "$status"
