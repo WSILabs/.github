@@ -11,7 +11,7 @@ governs.
 | Repository | License |
 |---|---|
 | [wsi-annotations](https://github.com/WSILabs/wsi-annotations) | PolyForm Noncommercial 1.0.0 |
-| [opentile-go](https://github.com/WSILabs/opentile-go) | PolyForm Noncommercial 1.0.0 |
+| [wsireader](https://github.com/WSILabs/wsireader) (formerly opentile-go) | PolyForm Noncommercial 1.0.0 |
 | [wsitools](https://github.com/WSILabs/wsitools) | PolyForm Noncommercial 1.0.0 |
 | [wsi-label-tools](https://github.com/WSILabs/wsi-label-tools) | PolyForm Noncommercial 1.0.0 |
 | [datamatrix-reader](https://github.com/WSILabs/datamatrix-reader) | Apache 2.0, under review |
@@ -62,7 +62,7 @@ Versions released before the change keep the license they were released under:
 
 | Repository | Earlier license | Last version under it |
 |---|---|---|
-| opentile-go | Apache 2.0 | v0.65.0 |
+| wsireader, as opentile-go | Apache 2.0 | opentile-go v0.65.0 |
 | wsitools | Apache 2.0 | v0.26.12 |
 | wsi-label-tools | MIT | v0.2.0 |
 | wsi-annotations | GPL-3.0-or-later | commit `d230e60` (no release was tagged) |
@@ -87,7 +87,7 @@ other software is possible by agreement.
 Each repository's license covers the repository as a whole. Code from others, and code
 derived from it, is used under its own license, whose conditions (such as keeping the
 authors' notices and a copy of the license) are met in a `NOTICE` file, a `licenses/` or
-`third_party/` directory, or the files themselves. For example, opentile-go includes
+`third_party/` directory, or the files themselves. For example, wsireader includes
 material derived from opentile (Apache 2.0) and tifffile (BSD 3-Clause).
 
 ## Contributions
