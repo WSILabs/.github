@@ -56,19 +56,6 @@ One agreement covers the components and interfaces you use (for example the libr
 C API, and its Python and browser builds) and states where you may deploy and
 redistribute them.
 
-## Earlier releases
-
-Versions released before the change keep the license they were released under:
-
-| Repository | Earlier license | Last version under it |
-|---|---|---|
-| opentile-go (renamed wsireader at v0.68.0) | Apache 2.0 | v0.65.0 |
-| wsitools | Apache 2.0 | v0.26.12 |
-| wsi-label-tools | MIT | v0.2.0 |
-| wsi-annotations | GPL-3.0-or-later | commit `d230e60` (no release was tagged) |
-
-Later versions are under PolyForm Noncommercial 1.0.0.
-
 ## The OpenScope desktop app
 
 OpenScope will be free to install and run, including at work in a commercial laboratory.
