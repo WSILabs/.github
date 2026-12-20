@@ -14,11 +14,12 @@ governs.
 | [wsireader](https://github.com/WSILabs/wsireader) (formerly opentile-go) | PolyForm Noncommercial 1.0.0 |
 | [wsitools](https://github.com/WSILabs/wsitools) | PolyForm Noncommercial 1.0.0 |
 | [wsi-label-tools](https://github.com/WSILabs/wsi-label-tools) | PolyForm Noncommercial 1.0.0 |
+| [openscope](https://github.com/WSILabs/openscope) (the OpenScope desktop app) | PolyForm Noncommercial 1.0.0 |
 | [datamatrix-reader](https://github.com/WSILabs/datamatrix-reader) | Apache 2.0, under review |
 | [wsi-fixtures](https://github.com/WSILabs/wsi-fixtures) | MIT for the scripts and documents; each slide under its own license |
 | [dicom](https://github.com/WSILabs/dicom) | MIT: a fork of [suyashkumar/dicom](https://github.com/suyashkumar/dicom), under its license |
 | [dicom3tools-mirror](https://github.com/WSILabs/dicom3tools-mirror) | BSD: an unchanged mirror of David Clunie's dicom3tools |
-| OpenScope, the web viewer and the other private repositories | Proprietary |
+| The web viewer and the other private repositories | Proprietary |
 
 ## Noncommercial use is free
 
@@ -58,15 +59,16 @@ redistribute them.
 
 ## The OpenScope desktop app
 
-OpenScope will be free to install and run, including at work in a commercial laboratory.
-Its terms ship with its first public release. Bundling, rebranding or building it into
-another product needs a commercial license. The app includes Qt and other third-party
+OpenScope, its source and its official builds, is under the PolyForm Noncommercial
+License 1.0.0, like the libraries it's built on: free for any noncommercial use, as
+described above. Commercial use, including bundling, rebranding or building it into
+another product, needs a commercial license. The app includes Qt and other third-party
 components under their own licenses, listed with the app.
 
 ## The web viewer and products
 
-The web viewer (wsi-viewer) is proprietary. It runs inside WSILabs products (OpenScope,
-Slidebox and the PowerPoint add-in) under each product's terms. Licensing it for use in
+The web viewer (wsi-viewer) is proprietary. It runs inside WSILabs products (Slidebox and
+the PowerPoint add-in) under each product's terms. Licensing it for use in
 other software is possible by agreement.
 
 ## Third-party code
