@@ -10,7 +10,7 @@ governs.
 
 | Repository | License |
 |---|---|
-| [wsi-annotations](https://github.com/WSILabs/wsi-annotations) | PolyForm Noncommercial 1.0.0 |
+| [wsiannotations](https://github.com/WSILabs/wsiannotations) | PolyForm Noncommercial 1.0.0 |
 | [wsireader](https://github.com/WSILabs/wsireader) (formerly opentile-go) | PolyForm Noncommercial 1.0.0 |
 | [wsitools](https://github.com/WSILabs/wsitools) | PolyForm Noncommercial 1.0.0 |
 | [wsi-label-tools](https://github.com/WSILabs/wsi-label-tools) | PolyForm Noncommercial 1.0.0 |
