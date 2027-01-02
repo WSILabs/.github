@@ -1,0 +1,143 @@
+name: Set up vcpkg static libraries
+description: >
+  Builds, or restores from cache, the static C libraries in a vcpkg manifest,
+  with vcpkg pinned to the manifest's builtin-baseline, and sets
+  PKG_CONFIG_PATH to them. Works on Linux, macOS and Windows; on Windows run
+  setup-winlibs first. See README.md.
+inputs:
+  vcpkg-triplet:
+    description: "e.g. x64-linux-static, arm64-osx-static, x64-mingw-static"
+    required: true
+  manifest-dir:
+    description: "Directory holding vcpkg.json, relative to the workspace"
+    default: "."
+  features:
+    description: "Space-separated manifest features to install (--x-feature)"
+    default: ""
+  install-root:
+    description: "Where the libraries go, relative to the workspace"
+    default: "vcpkg_installed"
+  overlay-triplets:
+    description: >
+      The repo's own overlay triplets, relative to the workspace. A triplet
+      found there wins over the one bundled with this action (x64-mingw-static,
+      with the GCC bug 54412 guard). Skipped when the directory doesn't exist.
+    default: ".github/vcpkg-triplets"
+  cache-salt:
+    description: >
+      Added to the cache key, to keep builds apart that share a triplet but
+      not a build environment (e.g. -manylinux_2_28). Defaults to
+      $VCPKG_CACHE_SALT.
+    default: ""
+outputs:
+  install-dir:
+    description: "Absolute path of <install-root>/<triplet>"
+    value: ${{ steps.plan.outputs.install-dir }}
+  cache-hit:
+    description: "'true' when the libraries came from the cache"
+    value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Resolve manifest, triplet and cache key
+      id: plan
+      shell: bash
+      env:
+        TRIPLET: ${{ inputs.vcpkg-triplet }}
+        MANIFEST_DIR: ${{ inputs.manifest-dir }}
+        FEATURES: ${{ inputs.features }}
+        INSTALL_ROOT: ${{ inputs.install-root }}
+        OVERLAY: ${{ inputs.overlay-triplets }}
+        SALT: ${{ inputs.cache-salt }}
+        BUNDLED: ${{ github.action_path }}/triplets
+      run: |
+        set -euo pipefail
+        # On Windows use D:/a/... paths: Git Bash and the native tools both
+        # take them.
+        ws="$GITHUB_WORKSPACE"
+        command -v cygpath >/dev/null 2>&1 && ws=$(cygpath -m "$ws")
+        manifest="$ws/$MANIFEST_DIR/vcpkg.json"
+        [ -f "$manifest" ] || { echo "::error::no vcpkg.json in $MANIFEST_DIR"; exit 1; }
+        baseline=$(grep -o '"builtin-baseline": *"[0-9a-f]\{40\}"' "$manifest" | grep -o '[0-9a-f]\{40\}' || true)
+        [ -n "$baseline" ] || { echo "::error::$manifest has no 40-hex builtin-baseline"; exit 1; }
+
+        # Overlays: the repo's first, then the bundled ones (first match wins).
+        overlays=()
+        [ -d "$ws/$OVERLAY" ] && overlays+=("$ws/$OVERLAY")
+        bundled="$BUNDLED"
+        command -v cygpath >/dev/null 2>&1 && bundled=$(cygpath -m "$bundled")
+        overlays+=("$bundled")
+        triplet_file=""
+        for d in "${overlays[@]}"; do
+          if [ -f "$d/$TRIPLET.cmake" ]; then triplet_file="$d/$TRIPLET.cmake"; break; fi
+        done
+        echo "vcpkg baseline $baseline; triplet ${triplet_file:-$TRIPLET (vcpkg built-in)}"
+
+        sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
+        hash=$( { cat "$manifest"
+                  [ -f "$ws/$MANIFEST_DIR/vcpkg-configuration.json" ] && cat "$ws/$MANIFEST_DIR/vcpkg-configuration.json"
+                  [ -n "$triplet_file" ] && cat "$triplet_file"
+                  echo "features=$FEATURES"; } | sha | cut -c1-16)
+        salt="${SALT:-${VCPKG_CACHE_SALT:-}}"
+
+        overlay_args=""
+        for d in "${overlays[@]}"; do overlay_args="$overlay_args --overlay-triplets=$d"; done
+        feature_args=""
+        for f in $FEATURES; do feature_args="$feature_args --x-feature=$f"; done
+
+        {
+          echo "baseline=$baseline"
+          echo "key=vcpkg-$TRIPLET$salt-$hash"
+          echo "overlay-args=$overlay_args"
+          echo "feature-args=$feature_args"
+          echo "install-dir=$ws/$INSTALL_ROOT/$TRIPLET"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Bootstrap vcpkg (pinned)
+      shell: bash
+      env:
+        BASELINE: ${{ steps.plan.outputs.baseline }}
+      run: |
+        set -euo pipefail
+        # Windows: winlibs first (Git Bash re-prepends its own /mingw64/bin per step).
+        if [ -n "${WINLIBS_BIN:-}" ]; then export PATH="$WINLIBS_BIN:$PATH"; fi
+        git clone -q https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+        git -C "$RUNNER_TEMP/vcpkg" checkout -q "$BASELINE"
+        "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+        echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+        mkdir -p "$RUNNER_TEMP/vcpkg-bincache"
+        echo "VCPKG_DEFAULT_BINARY_CACHE=$RUNNER_TEMP/vcpkg-bincache" >> "$GITHUB_ENV"
+
+    - name: Restore vcpkg-built packages
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+        key: ${{ steps.plan.outputs.key }}
+
+    - name: Install libraries (static)
+      shell: bash
+      working-directory: ${{ inputs.manifest-dir }}
+      env:
+        TRIPLET: ${{ inputs.vcpkg-triplet }}
+        OVERLAY_ARGS: ${{ steps.plan.outputs.overlay-args }}
+        FEATURE_ARGS: ${{ steps.plan.outputs.feature-args }}
+        INSTALL_DIR: ${{ steps.plan.outputs.install-dir }}
+      run: |
+        set -euo pipefail
+        # Windows: winlibs first (Git Bash re-prepends its own /mingw64/bin per step).
+        if [ -n "${WINLIBS_BIN:-}" ]; then export PATH="$WINLIBS_BIN:$PATH"; fi
+        # shellcheck disable=SC2086 # the arg lists are meant to split
+        "$VCPKG_ROOT/vcpkg" install --triplet "$TRIPLET" $OVERLAY_ARGS $FEATURE_ARGS \
+          --x-install-root="$(dirname "$INSTALL_DIR")"
+        # A D:/... path on Windows, which the native pkg-config needs.
+        echo "PKG_CONFIG_PATH=$INSTALL_DIR/lib/pkgconfig" >> "$GITHUB_ENV"
+
+    # Saved right after the slow build, so a later failing step doesn't lose
+    # it. Skipped when the key was restored.
+    - name: Save vcpkg-built packages
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+        key: ${{ steps.plan.outputs.key }}
